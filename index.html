@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="theme-color" content="#f6f8fa" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0d1117" media="(prefers-color-scheme: dark)" />
+  <meta name="description" content="Mobile-first GitHub Deployments, Environments & Actions manager" />
+  <title>GitHub Deploy Manager</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚀</text></svg>" />
+</head>
+<body>
+  <!-- Header -->
+  <header class="app-header">
+    <h1 id="header-title">Deploy Manager</h1>
+    <div class="header-actions">
+      <button class="icon-btn" id="btn-theme" title="Toggle theme" aria-label="Toggle theme">🌓</button>
+      <button class="icon-btn hidden" id="btn-refresh" title="Refresh" aria-label="Refresh">↻</button>
+      <button class="icon-btn hidden" id="btn-logout" title="Logout" aria-label="Logout">⎋</button>
+    </div>
+  </header>
+
+  <!-- Login View -->
+  <main class="main" id="view-login">
+    <div class="login-card">
+      <h2>Connect to GitHub</h2>
+      <p>Enter a Personal Access Token to manage deployments, environments, and workflows. The token stays only in this browser.</p>
+
+      <div class="form-group">
+        <label for="token-input">Personal Access Token</label>
+        <input type="password" id="token-input" placeholder="ghp_… or github_pat_…" autocomplete="off" spellcheck="false" />
+        <p class="help">
+          Create a <strong>fine-grained</strong> token with Deployments, Environments, Actions (Read & write) and Contents (Read).
+          <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Create token ↗</a>
+        </p>
+      </div>
+
+      <button class="btn btn-primary" id="btn-connect">Connect</button>
+
+      <p class="help" style="margin-top:20px">
+        Optimized for iOS Chrome & Safari. Works fully offline for cached data after first load.
+      </p>
+    </div>
+  </main>
+
+  <!-- Repos View -->
+  <main class="main hidden" id="view-repos">
+    <div class="user-bar" id="user-bar">
+      <img id="user-avatar" src="" alt="" width="36" height="36" />
+      <div class="info">
+        <div class="name" id="user-name">—</div>
+        <div class="meta" id="user-meta">—</div>
+      </div>
+    </div>
+
+    <div class="search-bar">
+      <input type="search" id="repo-search" placeholder="Search repositories…" />
+    </div>
+
+    <div id="repo-list" class="repo-list">
+      <!-- populated by JS -->
+    </div>
+
+    <div class="rate-limit" id="rate-limit"></div>
+  </main>
+
+  <!-- Repo Detail View -->
+  <main class="main hidden" id="view-repo">
+    <div class="repo-header">
+      <button class="back" id="btn-back">← Repositories</button>
+      <h2 id="repo-title">—</h2>
+    </div>
+
+    <div class="tabs" id="repo-tabs">
+      <button class="tab active" data-tab="deployments">Deployments</button>
+      <button class="tab" data-tab="environments">Environments</button>
+      <button class="tab" data-tab="workflows">Workflows</button>
+    </div>
+
+    <div id="tab-content">
+      <!-- dynamic -->
+    </div>
+  </main>
+
+  <!-- Create Deployment Modal -->
+  <div class="modal-overlay" id="modal-deploy">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>New Deployment</h3>
+        <button class="icon-btn" id="modal-deploy-close" aria-label="Close">✕</button>
+      </div>
+
+      <div class="form-group">
+        <label for="deploy-ref">Ref (branch, tag, or SHA)</label>
+        <input type="text" id="deploy-ref" placeholder="main" value="main" />
+      </div>
+
+      <div class="form-group">
+        <label for="deploy-env">Environment</label>
+        <input type="text" id="deploy-env" placeholder="production" list="env-list" />
+        <datalist id="env-list"></datalist>
+      </div>
+
+      <div class="form-group">
+        <label for="deploy-desc">Description (optional)</label>
+        <input type="text" id="deploy-desc" placeholder="Deploy from iOS" />
+      </div>
+
+      <div class="form-group">
+        <label for="deploy-payload">Payload JSON (optional)</label>
+        <textarea id="deploy-payload" placeholder='{"key": "value"}'></textarea>
+      </div>
+
+      <div class="form-group">
+        <label>
+          <input type="checkbox" id="deploy-auto-merge" checked /> Auto-merge (if possible)
+        </label>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn btn-secondary" id="modal-deploy-cancel">Cancel</button>
+        <button class="btn btn-primary" id="modal-deploy-submit">Create</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Trigger Workflow Modal -->
+  <div class="modal-overlay" id="modal-workflow">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Trigger Workflow</h3>
+        <button class="icon-btn" id="modal-workflow-close" aria-label="Close">✕</button>
+      </div>
+
+      <p class="help" id="workflow-name" style="margin-bottom:12px"></p>
+
+      <div class="form-group">
+        <label for="wf-ref">Ref (branch or tag)</label>
+        <input type="text" id="wf-ref" placeholder="main" value="main" />
+      </div>
+
+      <div id="wf-inputs"></div>
+
+      <div class="modal-actions">
+        <button class="btn btn-secondary" id="modal-workflow-cancel">Cancel</button>
+        <button class="btn btn-primary" id="modal-workflow-submit">Dispatch</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <script src="api.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
