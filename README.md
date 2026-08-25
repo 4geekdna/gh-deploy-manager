@@ -2,111 +2,144 @@
 
 A **mobile-first**, pure client-side web dashboard for managing GitHub Deployments, Environments, and Actions workflows.
 
-Optimized for **iOS Chrome / Safari** (and any modern browser). Runs entirely in the browser using the GitHub REST API — no backend required. Host it on GitHub Pages from this very repository.
+Optimized for **iOS Chrome / Safari** (and any modern browser). Runs entirely in the browser using the GitHub REST API — no backend required. Hosted on GitHub Pages with full automation via GitHub Actions.
+
+**Live URL (after one-time setup below):**  
+**https://4geekdna.github.io/gh-deploy-manager/**
+
+---
 
 ## Features
 
-- **Secure local authentication** with Personal Access Token (PAT) stored only in your browser’s `localStorage`
-- Browse your repositories (public + private if token allows)
-- View **Deployments** history with real-time status (success / failure / pending / in_progress)
-- Inspect **Environments** and their protection rules
-- List **Actions workflows** and trigger `workflow_dispatch` events
-- Create new deployments (choose environment, ref/branch/tag/SHA, description, payload)
-- Responsive, touch-friendly UI with large targets, dark mode, and safe-area support for notched iPhones
-- Works offline for previously loaded data (token + last repos cached)
+- Secure local authentication with Personal Access Token (PAT) stored only in browser `localStorage`
+- Browse repositories (public + private)
+- View **Deployments** history with live status badges
+- Inspect **Environments**
+- List **Actions workflows** and trigger `workflow_dispatch`
+- Create new deployments (ref, environment, description, payload)
+- Touch-optimized for iPhone, dark mode, safe-area support
+- Offline-capable after first load
 
-## Live Demo / Your Instance
+---
 
-Once GitHub Pages is enabled (see below):
+## Detailed Step-by-Step Deployment (Maximum Automation)
+
+The repository already contains a ready-to-use GitHub Actions workflow (`.github/workflows/deploy-pages.yml`).  
+Once you complete the **one-time** Pages configuration below, **every future push to `main` automatically deploys** the site. You can also trigger deployments manually from the Actions tab.
+
+### Step 1 — One-time: Enable GitHub Pages with Actions (required)
+
+1. Open the repository: [https://github.com/4geekdna/gh-deploy-manager](https://github.com/4geekdna/gh-deploy-manager)
+2. Click **Settings** (top menu of the repository).
+3. In the left sidebar, under **Code and automation**, click **Pages**.
+4. Under **Build and deployment** → **Source**, change the dropdown from “Deploy from a branch” to **GitHub Actions**.
+5. Click **Save** (if shown).
+
+That is the **only manual step**. Everything else is automated.
+
+### Step 2 — Trigger the first deployment (optional but recommended)
+
+The workflow runs automatically on every push to `main`. Because we just added the workflow file, you can force it now:
+
+**Option A (easiest – from phone or desktop):**
+1. Go to the **Actions** tab of the repository.
+2. In the left sidebar click **Deploy to GitHub Pages**.
+3. Click the **Run workflow** dropdown → **Run workflow** (branch: main).
+4. Wait 30–60 seconds. The workflow will show a green checkmark when finished.
+
+**Option B (from any git client):** just push any small change (or an empty commit).
+
+### Step 3 — Verify the live site
+
+After the workflow succeeds, open:
 
 **https://4geekdna.github.io/gh-deploy-manager/**
 
-## Quick Start (Deploy to your own GitHub Pages)
+You should see the login screen. Bookmark it or “Add to Home Screen” on iOS.
 
-1. Fork this repo **or** use the existing `4geekdna/gh-deploy-manager`.
-2. Go to **Settings → Pages**.
-3. Under “Build and deployment”:
-   - Source: **Deploy from a branch**
-   - Branch: `main` / `/ (root)`
-4. Save. After ~1 minute the site will be live at `https://<your-username>.github.io/gh-deploy-manager/`.
+### Step 4 — Create a Personal Access Token (for using the app)
 
-## How to Use
+1. Go to [https://github.com/settings/personal-access-tokens/new](https://github.com/settings/personal-access-tokens/new) (Fine-grained tokens).
+2. Name: e.g. `Deploy Manager iOS`
+3. Expiration: 30–90 days (or custom).
+4. Repository access: **All repositories** (or select specific ones).
+5. Permissions needed:
+   - Contents → **Read-only**
+   - Deployments → **Read and write**
+   - Environments → **Read and write**
+   - Actions → **Read and write**
+   - Metadata → **Read-only** (required)
+6. Generate → **copy the token immediately**.
 
-### 1. Create a Fine-Grained Personal Access Token (recommended)
+### Step 5 — Use on iOS Chrome / Safari
 
-1. Go to [GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens](https://github.com/settings/personal-access-tokens/new)
-2. Give it a name (e.g. `Deploy Manager – iOS`)
-3. Expiration: 30–90 days (or custom)
-4. Repository access: **All repositories** (or only the ones you want to manage)
-5. Permissions (minimum required):
-   - **Repository permissions**
-     - Contents: **Read-only**
-     - Deployments: **Read and write**
-     - Environments: **Read and write**
-     - Actions: **Read and write**
-     - Metadata: **Read-only** (always required)
-6. Generate token → **copy it immediately** (you won’t see it again).
+1. Open Chrome (or Safari) on your iPhone.
+2. Go to `https://4geekdna.github.io/gh-deploy-manager/`.
+3. Paste the token → tap **Connect**.
+4. You are ready. The token never leaves your device.
 
-> Classic tokens also work (scopes: `repo`, `workflow`) but fine-grained are safer.
+---
 
-### 2. Open the app on your iPhone
+## Future Updates Are Fully Automatic
 
-- Open **Chrome** (or Safari) on iOS.
-- Navigate to your Pages URL.
-- Paste the token and tap **Connect**.
-- The token is stored only in this browser’s localStorage. It never leaves your device.
+- Edit any file in the repo (via GitHub web, Codespaces, local git, or this chat).
+- Push / commit to `main`.
+- The **Deploy to GitHub Pages** workflow runs automatically.
+- Within ~1 minute the live site is updated.
 
-### 3. Manage deployments
+You can also trigger a deployment at any time from the **Actions** tab → **Run workflow**.
 
-- Select a repository from the list.
-- Switch between tabs: **Deployments**, **Environments**, **Workflows**.
-- Use the **+ New Deployment** button to create one.
-- Trigger workflow dispatches directly from the Workflows tab.
+---
 
-### Security Notes
+## How the Automation Works
 
-- The PAT is stored in `localStorage`. Clear it with the **Logout** button or by clearing site data.
-- On a shared device, always log out when finished.
-- Prefer fine-grained tokens limited to specific repositories.
-- Never commit a token into this (or any) repository.
+The workflow (`.github/workflows/deploy-pages.yml`) does the following on every push to `main` or manual trigger:
 
-## Technical Details
+1. Checks out the repository.
+2. Configures Pages.
+3. Uploads the entire static site (root) as an artifact.
+4. Deploys it to the `github-pages` environment using the official `actions/deploy-pages`.
 
-- Pure HTML + CSS + Vanilla JS (no frameworks, no build step)
-- Uses GitHub REST API v3 (`https://api.github.com`)
-- Responsive design with CSS custom properties, flexbox/grid, and `env(safe-area-inset-*)`
-- Touch targets ≥ 44 × 44 px
-- Dark mode follows system preference + manual toggle
-- Rate-limit aware (shows remaining requests)
+Permissions are scoped to the minimum required (`pages: write`, `id-token: write`).
+
+---
+
+## Security Notes
+
+- The PAT you enter in the app is stored only in **your browser’s localStorage**.
+- Always log out on shared devices.
+- Prefer fine-grained tokens limited to the repositories you actually manage.
+- Never commit a token into any repository.
+
+---
 
 ## File Structure
 
 ```
 gh-deploy-manager/
-├── index.html          # Main SPA shell
-├── styles.css          # Mobile-first styles + dark mode
-├── app.js              # UI logic, routing, state
-├── api.js              # GitHub API wrapper
-├── README.md           # This file
-└── LICENSE             # MIT
+├── .github/
+│   └── workflows/
+│       └── deploy-pages.yml   ← Automated Pages deployment
+├── index.html
+├── styles.css
+├── app.js
+├── api.js
+├── .nojekyll
+├── LICENSE
+└── README.md
 ```
-
-## Limitations (by design)
-
-- Client-side only → subject to GitHub API rate limits (5 000 req/h with PAT)
-- Cannot manage organization secrets or advanced protection rules that require higher privileges
-- Workflow run logs are linked to GitHub (not embedded) for security/size reasons
-- No real-time WebSocket updates (refresh button available)
-
-## Contributing / Extending
-
-Feel free to open issues or PRs. Ideas for future enhancements:
-
-- Multi-repo dashboard view of recent deployments
-- Deployment status polling with auto-refresh
-- Support for GitHub Apps / OAuth instead of PAT
-- PWA manifest + service worker for “Add to Home Screen” on iOS
 
 ---
 
-Built for practical iOS use. Enjoy managing your deployments from anywhere.
+## Troubleshooting
+
+| Issue | Fix |
+|-------|-----|
+| Site shows 404 | Make sure Source is set to **GitHub Actions** (not “Deploy from a branch”) and the workflow has run successfully. |
+| Workflow fails | Check the Actions tab for the error. Most common: Pages not yet switched to Actions source. |
+| Token rejected | Confirm the fine-grained token has Deployments + Actions + Environments write permissions. |
+| Rate limited | The app shows remaining requests. Wait or use a token with higher limits. |
+
+---
+
+Built for practical iOS use. Once the single Pages setting is changed, the entire system is hands-off.
